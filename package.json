@@ -1,0 +1,42 @@
+{
+  "name": "start-a-server",
+  "version": "1.0.0",
+  "description": "Start a server on a folder of your choice (php, node, python, https)",
+  "main": "main.js",
+  "homepage": "http://localhost:8080",
+  "author": {
+    "name": "troikas"
+  },
+  "maintainer": "troikas",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^27.0.0",
+    "electron-builder": "^22.14.13"
+  },
+  "build": {
+    "appId": "com.troikas.startaserver",
+    "productName": "Start_a_Server",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "server_manager.js",
+      "static_server.js",
+      "ui.html",
+      "package.json"
+    ],
+    "linux": {
+      "target": "deb",
+      "category": "Development",
+      "maintainer": "troikas"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
+}

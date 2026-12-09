@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Start_a_Server</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #eee;
+  }
+  .card {
+    background: #26263a;
+    border-radius: 16px;
+    padding: 40px;
+    width: 92%;
+    max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    border: 1px solid #3a3a55;
+  }
+  h1 { font-size: 26px; margin-bottom: 6px; }
+  p.sub { color: #9a9ab0; font-size: 14px; margin-bottom: 28px; }
+  label { display: block; font-size: 13px; color: #b9b9d0; margin-bottom: 6px; margin-top: 18px; }
+  input, select {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #3a3a55;
+    background: #1e1e30;
+    color: #eee;
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: #6c6cf0; }
+  button {
+    width: 100%;
+    margin-top: 28px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #6c6cf0;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  button:hover { background: #5a5ad0; }
+  button.stop { background: #c0455e; }
+  button.stop:hover { background: #a8354a; }
+  #status { margin-top: 22px; font-size: 14px; color: #9a9ab0; word-break: break-all; }
+  #status.ok { color: #4ade80; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🚀 start_a_server</h1>
+    <p class="sub">Give a folder and pick a server. Press start.</p>
+
+    <label for="folder">Folder path</label>
+    <input type="text" id="folder" placeholder="/var/www/html or /home/user/site" value="/tmp/opencode/srvtest">
+    <input type="file" id="folderPicker" webkitdirectory style="display:none" />
+    <button id="browseBtn" type="button" style="width:auto; margin-top:8px; padding:8px 16px; background:#3a3a55;">📁 Browse Folder</button>
+
+    <label for="server">Server</label>
+    <select id="server">
+      <option value="php-server">php-server</option>
+      <option value="node-server" selected>node-server</option>
+      <option value="python-server">python-server</option>
+      <option value="https-server">https-server</option>
+    </select>
+
+    <label for="port">Port</label>
+    <input type="number" id="port" value="8080" min="1" max="65535">
+
+    <button id="startBtn">Start Server</button>
+    <button id="stopBtn" class="stop" style="display:none">Stop Server</button>
+    <button id="openBtn" style="display:none; margin-top:12px;">Open in Browser</button>
+
+    <div id="status">Ready.</div>
+  </div>
+
+<script>
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const openBtn = document.getElementById('openBtn');
+  const statusEl = document.getElementById('status');
+  const browseBtn = document.getElementById('browseBtn');
+  const folderPicker = document.getElementById('folderPicker');
+  const folderInput = document.getElementById('folder');
+
+  browseBtn.addEventListener('click', () => folderPicker.click());
+  folderPicker.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file && file.path) folderInput.value = file.path;
+  });
+
+  let currentUrl = '';
+
+  async function post(path, body) {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return res.json();
+  }
+
+  function setStatus(msg, isOk) {
+    statusEl.textContent = msg;
+    statusEl.className = isOk ? 'ok' : '';
+  }
+
+  document.getElementById('startBtn').addEventListener('click', async () => {
+    const folder = document.getElementById('folder').value.trim();
+    const server = document.getElementById('server').value;
+    const port = document.getElementById('port').value || '8080';
+    startBtn.disabled = true;
+    setStatus(`Starting ${server} on port ${port}...`);
+
+    try {
+      const res = await post('/start', { folder, server, port });
+      if (res.ok) {
+        stopBtn.style.display = '';
+        openBtn.style.display = '';
+        currentUrl = server === 'https-server' ? `https://localhost:${port}` : `http://localhost:${port}`;
+        statusEl.textContent = `Started ${server} on port ${port} → ${currentUrl}`;
+        statusEl.className = 'ok';
+      } else {
+        setStatus(`Error: ${res.error || 'unknown'}`);
+        startBtn.disabled = false;
+      }
+    } catch (e) {
+      setStatus(`Error: ${e.message}`);
+      startBtn.disabled = false;
+    }
+  });
+
+  document.getElementById('stopBtn').addEventListener('click', async () => {
+    const server = document.getElementById('server').value;
+    const res = await post('/stop', { server });
+    stopBtn.style.display = 'none';
+    openBtn.style.display = 'none';
+    startBtn.disabled = false;
+    setStatus(`Stopped ${server}. Ready.`, true);
+  });
+
+  document.getElementById('openBtn').addEventListener('click', () => {
+    if (currentUrl) window.open(currentUrl, '_blank', 'noopener');
+  });
+
+  window.addEventListener('load', async () => {
+    const res = await fetch('/status');
+    const data = await res.json();
+    const names = Object.keys(data.running || {});
+    if (names.length > 0) {
+      stopBtn.style.display = '';
+      setStatus('A server is already running.', true);
+    }
+  });
+</script>
+</body>
+</html>
