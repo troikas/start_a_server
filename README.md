@@ -39,7 +39,7 @@ The best and fastest runtime available on this machine for serving static conten
 ### Web version
 
 ```bash
-node /home/username/tmp/start_a_server/server_manager.js
+node /home/troikas/tmp/start_a_server/server_manager.js
 ```
 
 Then open: <http://localhost:8080>
@@ -47,7 +47,7 @@ Then open: <http://localhost:8080>
 ### Desktop version (Electron)
 
 ```bash
-cd /home/username/tmp/start_a_server
+cd /home/troikas/tmp/start_a_server
 npm start
 ```
 
@@ -64,7 +64,7 @@ This opens a desktop window that loads the UI served by the backend on `http://l
 ### Debian / Ubuntu (deb, x64)
 
 ```bash
-sudo dpkg -i /home/username/tmp/start_a_server/dist/start-a-server_1.0.0_amd64.deb
+sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_amd64.deb
 sudo apt install -f   # fix missing dependencies if any
 start-a-server        # or launch from application menu
 ```
@@ -72,7 +72,7 @@ start-a-server        # or launch from application menu
 ### Debian / Ubuntu (deb, ARM64 — Raspberry Pi 3)
 
 ```bash
-sudo dpkg -i /home/username/tmp/start_a_server/dist/start-a-server_1.0.0_arm64.deb
+sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_arm64.deb
 sudo apt install -f
 start-a-server
 ```
@@ -82,13 +82,13 @@ start-a-server
 Run the installer:
 
 ```
-/home/username/tmp/start_a_server/dist/Start_a_Server Setup 1.0.0.exe
+/home/troikas/tmp/start_a_server/dist/Start_a_Server Setup 1.0.0.exe
 ```
 
 or run the unpacked exe from:
 
 ```
-/home/username/tmp/start_a_server/dist/win-unpacked/
+/home/troikas/tmp/start_a_server/dist/win-unpacked/
 ```
 
 ### Build your own packages
