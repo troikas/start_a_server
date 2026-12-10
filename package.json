@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Start a server on a folder of your choice (php, node, python, https)",
   "main": "main.js",
-  "homepage": "http://localhost:8080",
+  "homepage": "https://github.com/troikas/start_a_server",
   "author": {
     "name": "troikas"
   },
@@ -11,7 +11,13 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "build": "electron-builder"
+    "web": "node server_manager.js",
+    "build": "electron-builder",
+    "build:linux": "electron-builder --linux deb --x64",
+    "build:linux:arm64": "electron-builder --linux deb --arm64",
+    "build:linux:armv7l": "electron-builder --linux deb --armv7l",
+    "build:win": "electron-builder --win nsis --x64",
+    "build:all": "npm run build:linux && npm run build:linux:arm64 && npm run build:linux:armv7l && npm run build:win"
   },
   "devDependencies": {
     "electron": "^27.0.0",
@@ -25,18 +31,45 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "server_manager.js",
       "static_server.js",
       "ui.html",
+      "!certs/**",
       "package.json"
     ],
     "linux": {
-      "target": "deb",
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
       "category": "Development",
-      "maintainer": "troikas"
+      "maintainer": "troikas",
+      "executableName": "start-a-server",
+      "synopsis": "Start a local web server on any folder",
+      "description": "A desktop app that starts a PHP, Node.js, Python or HTTPS web server on a folder of your choice."
     },
     "win": {
-      "target": "nsis"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }

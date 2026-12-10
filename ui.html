@@ -52,10 +52,12 @@
     transition: background .2s;
   }
   button:hover { background: #5a5ad0; }
+  button:disabled { opacity: .55; cursor: default; }
   button.stop { background: #c0455e; }
   button.stop:hover { background: #a8354a; }
   #status { margin-top: 22px; font-size: 14px; color: #9a9ab0; word-break: break-all; }
   #status.ok { color: #4ade80; }
+  #status.err { color: #f87171; }
 </style>
 </head>
 <body>
@@ -64,7 +66,7 @@
     <p class="sub">Give a folder and pick a server. Press start.</p>
 
     <label for="folder">Folder path</label>
-    <input type="text" id="folder" placeholder="/var/www/html or /home/user/site" value="/tmp/opencode/srvtest">
+    <input type="text" id="folder" placeholder="/var/www/html or /home/user/site" autocomplete="off">
     <input type="file" id="folderPicker" webkitdirectory style="display:none" />
     <button id="browseBtn" type="button" style="width:auto; margin-top:8px; padding:8px 16px; background:#3a3a55;">📁 Browse Folder</button>
 
@@ -77,7 +79,7 @@
     </select>
 
     <label for="port">Port</label>
-    <input type="number" id="port" value="8080" min="1" max="65535">
+    <input type="number" id="port" value="8000" min="1" max="65535">
 
     <button id="startBtn">Start Server</button>
     <button id="stopBtn" class="stop" style="display:none">Stop Server</button>
@@ -94,70 +96,121 @@
   const browseBtn = document.getElementById('browseBtn');
   const folderPicker = document.getElementById('folderPicker');
   const folderInput = document.getElementById('folder');
+  const serverSelect = document.getElementById('server');
+  const portInput = document.getElementById('port');
 
-  browseBtn.addEventListener('click', () => folderPicker.click());
-  folderPicker.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file && file.path) folderInput.value = file.path;
-  });
-
+  let currentServer = '';
   let currentUrl = '';
 
+  browseBtn.addEventListener('click', async () => {
+    if (window.desktop && window.desktop.pickFolder) {
+      const folder = await window.desktop.pickFolder();
+      if (folder) folderInput.value = folder;
+      return;
+    }
+    folderPicker.click();
+  });
+
+  folderPicker.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.webkitRelativePath) {
+      // Browser fallback: the absolute path is hidden by the browser.
+      const folderName = file.webkitRelativePath.split('/')[0];
+      setStatus(`Folder "${folderName}" selected. The browser does not reveal its full path, so please type it manually.`, false);
+    }
+  });
+
   async function post(path, body) {
-    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
     return res.json();
   }
 
   function setStatus(msg, isOk) {
     statusEl.textContent = msg;
-    statusEl.className = isOk ? 'ok' : '';
+    statusEl.className = isOk === true ? 'ok' : (isOk === false ? 'err' : '');
   }
 
-  document.getElementById('startBtn').addEventListener('click', async () => {
-    const folder = document.getElementById('folder').value.trim();
-    const server = document.getElementById('server').value;
-    const port = document.getElementById('port').value || '8080';
+  function resetButtons() {
+    startBtn.disabled = false;
+    stopBtn.style.display = 'none';
+    openBtn.style.display = 'none';
+  }
+
+  startBtn.addEventListener('click', async () => {
+    const folder = folderInput.value.trim();
+    const server = serverSelect.value;
+    const port = portInput.value || '8000';
+
+    if (!folder) {
+      setStatus('Please choose a folder first.', false);
+      return;
+    }
+
     startBtn.disabled = true;
     setStatus(`Starting ${server} on port ${port}...`);
 
     try {
       const res = await post('/start', { folder, server, port });
-      if (res.ok) {
-        stopBtn.style.display = '';
-        openBtn.style.display = '';
-        currentUrl = server === 'https-server' ? `https://localhost:${port}` : `http://localhost:${port}`;
-        statusEl.textContent = `Started ${server} on port ${port} → ${currentUrl}`;
-        statusEl.className = 'ok';
-      } else {
-        setStatus(`Error: ${res.error || 'unknown'}`);
+      if (!res.ok) {
+        setStatus(`Error: ${res.error || 'unknown'}`, false);
         startBtn.disabled = false;
+        return;
       }
+      currentServer = server;
+      const scheme = server === 'https-server' ? 'https' : 'http';
+      currentUrl = `${scheme}://localhost:${port}`;
+      stopBtn.style.display = '';
+      openBtn.style.display = '';
+      setStatus(`Started ${server} on port ${port} → ${currentUrl}`, true);
     } catch (e) {
-      setStatus(`Error: ${e.message}`);
+      setStatus(`Error: ${e.message}`, false);
       startBtn.disabled = false;
     }
   });
 
-  document.getElementById('stopBtn').addEventListener('click', async () => {
-    const server = document.getElementById('server').value;
-    const res = await post('/stop', { server });
-    stopBtn.style.display = 'none';
-    openBtn.style.display = 'none';
-    startBtn.disabled = false;
+  stopBtn.addEventListener('click', async () => {
+    const server = currentServer || serverSelect.value;
+    try {
+      await post('/stop', { server });
+    } catch (e) {
+      setStatus(`Error: ${e.message}`, false);
+      return;
+    }
+    currentServer = '';
+    currentUrl = '';
+    resetButtons();
     setStatus(`Stopped ${server}. Ready.`, true);
   });
 
-  document.getElementById('openBtn').addEventListener('click', () => {
-    if (currentUrl) window.open(currentUrl, '_blank', 'noopener');
+  openBtn.addEventListener('click', () => {
+    if (!currentUrl) return;
+    if (window.desktop && window.desktop.openExternal) {
+      window.desktop.openExternal(currentUrl);
+    } else {
+      window.open(currentUrl, '_blank', 'noopener');
+    }
   });
 
   window.addEventListener('load', async () => {
-    const res = await fetch('/status');
-    const data = await res.json();
-    const names = Object.keys(data.running || {});
-    if (names.length > 0) {
+    try {
+      const res = await fetch('/status');
+      const data = await res.json();
+      const names = Object.keys(data.running || {});
+      if (names.length === 0) return;
+
+      currentServer = names[0];
+      const info = data.running[currentServer];
+      if (info && info.port) portInput.value = info.port;
       stopBtn.style.display = '';
-      setStatus('A server is already running.', true);
+      startBtn.disabled = true;
+      setStatus(`Already running: ${names.join(', ')}`, true);
+    } catch (e) {
+      setStatus(`Could not read status: ${e.message}`, false);
     }
   });
 </script>

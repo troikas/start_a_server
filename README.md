@@ -11,9 +11,9 @@ The app then launches the appropriate server:
 | Server type | Technology | Command used |
 |---|---|---|
 | `php-server` | PHP built-in web server | `php -S 0.0.0.0:<port> -t <folder>` |
-| `node-server` | Custom Node.js static server | `node static_server.js <folder>` (HTTP) |
-| `python-server` | Python `http.server` | `python3 -m http.server <port> <folder>` |
-| `https-server` | Custom Node.js static server with TLS | self-signed cert via OpenSSL + HTTPS |
+| `node-server` | Built-in Node.js static server | served directly by the app (HTTP) |
+| `python-server` | Python `http.server` | `python3 -m http.server <port>` (in the folder) |
+| `https-server` | Built-in Node.js static server with TLS | self-signed cert via OpenSSL + HTTPS |
 
 ## Why this program
 
@@ -27,22 +27,26 @@ The best and fastest runtime available on this machine for serving static conten
 
 ## Features
 
-- Pick a folder via text input or via **Browse Folder** (browser file picker with `webkitdirectory`).
+- Native **Browse Folder** dialog in the desktop app (type the path manually in the web version).
 - Choose the server type: `php-server`, `node-server`, `python-server`, `https-server`.
-- Set the port (default `8080`).
-- Start / Stop the server.
-- Open the running server in the browser via **Open in Browser**.
-- When `https-server` is used, the status link automatically uses `https://localhost:<port>` and the self-signed certificate is trusted via Electron's `--ignore-certificate-errors`.
+- Set the port (default `8000`).
+- Start / Stop the server, plus **Open in Browser** (opens the system browser).
+- `node-server` / `https-server` serve `index.html`/`index.htm`, and show a browsable **directory listing** for folders that have no index file (so any folder opens, not just sites with an index).
+- No application menu bar — just the app window.
+- One running instance only: launching the installed app again focuses the existing window instead of opening more.
+- The internal UI is served on a free local port (`127.0.0.1:8080+`) so it never collides with the server you start.
+- When the app quits, every server it started is stopped too.
 
 ## How to run
 
 ### Web version
 
 ```bash
-node /home/troikas/tmp/start_a_server/server_manager.js
+npm run web
+# or: node server_manager.js
 ```
 
-Then open: <http://localhost:8080>
+Then open: <http://127.0.0.1:8080>
 
 ### Desktop version (Electron)
 
@@ -57,7 +61,7 @@ or:
 npx electron .
 ```
 
-This opens a desktop window that loads the UI served by the backend on `http://localhost:8080`.
+This opens a desktop window that loads the UI served by the internal backend.
 
 ## Installation
 
@@ -66,16 +70,28 @@ This opens a desktop window that loads the UI served by the backend on `http://l
 ```bash
 sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_amd64.deb
 sudo apt install -f   # fix missing dependencies if any
-start-a-server        # or launch from application menu
+start-a-server        # or launch from the application menu
 ```
 
-### Debian / Ubuntu (deb, ARM64 — Raspberry Pi 3)
+### Debian / Ubuntu (deb, ARM64)
 
 ```bash
 sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_arm64.deb
 sudo apt install -f
 start-a-server
 ```
+
+### Raspberry Pi 3 / 3 B+ (deb, 32-bit armhf / armv7l)
+
+For the 32-bit Raspberry Pi OS (the "Legacy" 32-bit image), use the `armv7l` build:
+
+```bash
+sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_armv7l.deb
+sudo apt install -f
+start-a-server
+```
+
+If you run a **64-bit** Raspberry Pi OS, install the `arm64` package above instead.
 
 ### Windows
 
@@ -94,9 +110,11 @@ or run the unpacked exe from:
 ### Build your own packages
 
 ```bash
-npx electron-builder --linux deb          # deb (current arch)
-npx electron-builder --linux deb --arm64  # deb (arm64 — Pi 3 / Raspberry Pi 64-bit)
-npx electron-builder --win nsis           # Windows NSIS installer
+npm run build:linux        # deb, x64 (current arch)
+npm run build:linux:arm64  # deb, arm64 (Raspberry Pi 64-bit OS)
+npm run build:linux:armv7l # deb, armhf (Raspberry Pi 32-bit OS)
+npm run build:win          # Windows NSIS installer
+npm run build:all          # all of the above
 ```
 
 ## Project structure
@@ -104,28 +122,34 @@ npx electron-builder --win nsis           # Windows NSIS installer
 ```
 start_a_server/
 ├── info.txt              # original request
-├── start_server.sh      # terminal/bash launcher (fallback)
-├── static_server.js     # Node.js static server (HTTP + HTTPS/TLS)
-├── server_manager.js    # Node backend: spawns servers, REST API (/start, /stop, /status)
-├── ui.html              # Frontend UI (folder input, server select, port, start/stop/open)
-├── main.js              # Electron main process (spawns backend, opens BrowserWindow)
-├── package.json         # npm + electron-builder config
-└── dist/                # build artifacts
+├── start_server.sh       # terminal/bash launcher (fallback)
+├── static_server.js      # Node.js static server (HTTP + HTTPS/TLS + folder listing)
+├── server_manager.js     # Backend: runs servers, REST API (/start, /stop, /status)
+├── ui.html               # Frontend UI (folder, server select, port, start/stop/open)
+├── preload.js            # Safe Electron bridge (folder dialog, open external URL)
+├── main.js               # Electron main process (no menu bar, single instance)
+├── package.json          # npm + electron-builder config
+└── dist/                 # build artifacts
     ├── start-a-server_1.0.0_amd64.deb
     ├── start-a-server_1.0.0_arm64.deb
+    ├── start-a-server_1.0.0_armv7l.deb
     ├── Start_a_Server Setup 1.0.0.exe
-    └── linux-unpacked/ / linux-arm64-unpacked/ / win-unpacked/
+    └── linux-unpacked/ / linux-arm64-unpacked/ / linux-armv7l-unpacked/ / win-unpacked/
 ```
 
 ## API of the backend (used by the UI)
 
+The manager listens on `127.0.0.1` only.
+
 - `GET /` → serves the UI
-- `POST /start` body: `{ "folder": "...", "server": "php-server\|node-server\|python-server\|https-server", "port": "8080" }` → spawns server
-- `POST /stop` body: `{ "server": "python-server" }` → stops server
+- `POST /start` body: `{ "folder": "...", "server": "php-server|node-server|python-server|https-server", "port": "8000" }` → starts the server
+- `POST /stop` body: `{ "server": "python-server" }` → stops it
 - `GET /status` → list running servers
 
 ## Notes
 
-- The HTTPS server uses a self-signed certificate generated at runtime (`CN=localhost`) via OpenSSL; Electron allows it via `--ignore-certificate-errors`.
-- Default port is `8080`.
-- The UI opens the URL as `http://localhost:<port>` for plain servers and `https://localhost:<port>` for the HTTPS server.
+- The app is single-instance: a second launch focuses the already-open window.
+- The `node-server` and `https-server` are served inside the app itself, so they work even if Node.js is not installed system-wide.
+- `php-server` and `python-server` need `php` / `python3` installed and available in `PATH`.
+- The HTTPS server generates a fresh self-signed certificate at runtime (`CN=localhost`) with OpenSSL. If OpenSSL is not installed, the `https-server` cannot start (the other server types still work). The system browser will show a certificate warning the first time.
+- Default server port is `8000`; the internal UI port is chosen automatically (`8080` or the next free port).
