@@ -51,7 +51,7 @@ Then open: <http://127.0.0.1:8080>
 ### Desktop version (Electron)
 
 ```bash
-cd /home/troikas/tmp/start_a_server
+cd /home/username/tmp/start_a_server
 npm start
 ```
 
@@ -65,10 +65,27 @@ This opens a desktop window that loads the UI served by the internal backend.
 
 ## Installation
 
+### Download the installers (GitHub Releases)
+
+All prebuilt installers are attached to the [v1.0.0 release](https://github.com/troikas/start_a_server/releases/tag/v1.0.0):
+
+| Platform | File |
+|---|---|
+| Debian / Ubuntu (x86_64) | `start-a-server_1.0.0_amd64.deb` |
+| Debian / Ubuntu (ARM64, Raspberry Pi OS 64-bit) | `start-a-server_1.0.0_arm64.deb` |
+| Raspberry Pi 3 / 3 B+ (32-bit armhf / armv7l) | `start-a-server_1.0.0_armv7l.deb` |
+| Windows | `Start_a_Server Setup 1.0.0.exe` |
+
+Direct download example:
+
+```bash
+wget https://github.com/troikas/start_a_server/releases/download/v1.0.0/start-a-server_1.0.0_armv7l.deb
+```
+
 ### Debian / Ubuntu (deb, x64)
 
 ```bash
-sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_amd64.deb
+sudo dpkg -i /home/username/tmp/start_a_server/dist/start-a-server_1.0.0_amd64.deb
 sudo apt install -f   # fix missing dependencies if any
 start-a-server        # or launch from the application menu
 ```
@@ -76,7 +93,7 @@ start-a-server        # or launch from the application menu
 ### Debian / Ubuntu (deb, ARM64)
 
 ```bash
-sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_arm64.deb
+sudo dpkg -i /home/username/tmp/start_a_server/dist/start-a-server_1.0.0_arm64.deb
 sudo apt install -f
 start-a-server
 ```
@@ -86,7 +103,7 @@ start-a-server
 For the 32-bit Raspberry Pi OS (the "Legacy" 32-bit image), use the `armv7l` build:
 
 ```bash
-sudo dpkg -i /home/troikas/tmp/start_a_server/dist/start-a-server_1.0.0_armv7l.deb
+sudo dpkg -i /home/username/tmp/start_a_server/dist/start-a-server_1.0.0_armv7l.deb
 sudo apt install -f
 start-a-server
 ```
@@ -98,13 +115,13 @@ If you run a **64-bit** Raspberry Pi OS, install the `arm64` package above inste
 Run the installer:
 
 ```
-/home/troikas/tmp/start_a_server/dist/Start_a_Server Setup 1.0.0.exe
+/home/username/tmp/start_a_server/dist/Start_a_Server Setup 1.0.0.exe
 ```
 
 or run the unpacked exe from:
 
 ```
-/home/troikas/tmp/start_a_server/dist/win-unpacked/
+/home/username/tmp/start_a_server/dist/win-unpacked/
 ```
 
 ### Build your own packages

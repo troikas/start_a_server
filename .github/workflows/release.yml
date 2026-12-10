@@ -1,0 +1,45 @@
+name: Release installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout installers branch
+        uses: actions/checkout@v4
+        with:
+          ref: installers
+          fetch-depth: 0
+
+      - name: Create GitHub release with installers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              start-a-server_1.0.0_amd64.deb \
+              start-a-server_1.0.0_arm64.deb \
+              start-a-server_1.0.0_armv7l.deb \
+              "Start_a_Server Setup 1.0.0.exe" \
+              --title "Start_a_Server $TAG" \
+              --notes "Prebuilt installers. Source code is on the master branch.
+
+- start-a-server_1.0.0_amd64.deb - Debian/Ubuntu x86_64
+- start-a-server_1.0.0_arm64.deb - 64-bit ARM (Raspberry Pi OS 64-bit)
+- start-a-server_1.0.0_armv7l.deb - 32-bit armhf (Raspberry Pi 3 / 3 B+)
+- Start_a_Server Setup 1.0.0.exe - Windows"
